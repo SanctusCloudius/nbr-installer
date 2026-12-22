@@ -21,10 +21,25 @@
 }
 
 .expiry-icon.urgent {
-  color: var(--danger);
+  color: var(--notification);
+}
+
+.expiry-gauge {
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--wood-darkest);
+  overflow: hidden;
+}
+
+.expiry-gauge > div {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--gauge-start), var(--success));
 }
 
 .expiry-title {
+  color: var(--text-title);
   font-size: 15px;
   font-weight: 600;
 }

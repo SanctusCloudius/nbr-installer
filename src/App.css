@@ -7,48 +7,45 @@
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --ink: 0, 0, 0;
-  --text: #1d1d1f;
-  --text-muted: #6e6e73;
-  --window: #f5f5f7;
-  --sidebar: #e8e8ec;
-  --group: #ffffff;
-  --popup: #ffffff;
-  --control: #ffffff;
-  --control-hover: #f0f0f2;
-  --separator: rgba(0, 0, 0, 0.09);
-  --code: rgba(0, 0, 0, 0.05);
-  --accent-primary: #007aff;
-  --accent-secondary: #0066d6;
-  --success: #28a745;
-  --warning: #e07b00;
-  --danger: #d70015;
+  /* Wood */
+  --wood-darkest: #120a04;
+  --window: #1a0d05;
+  --sidebar: #2a1608;
+  --group: #2a1608;
+  --popup: #3a230f;
+  --control: #3a230f;
+  --control-hover: #4a2e15;
+  /* Gold */
+  --gold: #e1b84f;
+  --gold-soft: #c9a24a;
+  --gold-light: #ffd77a;
+  --separator: rgba(138, 106, 42, 0.45);
+  /* Main buttons */
+  --button-top: #f0b54a;
+  --button-bottom: #b8651c;
+  --button-border: #ffe2a6;
+  --button-text: #2a1405;
+  /* Text */
+  --ink: 255, 231, 176;
+  --text: #f3ead8;
+  --text-title: #ffe7b0;
+  --text-muted: #cbb58a;
+  --code: var(--wood-darkest);
+  /* Accents */
+  --accent-primary: var(--gold);
+  --accent-secondary: var(--gold-light);
+  --active: #ffd24a;
+  --gauge-start: #a0ffcf;
+  --success: #2fb36a;
+  --warning: #f0b54a;
+  --notification: #d8261a;
+  /* The notification red is too dark for text on wood. */
+  --danger: #ff7a66;
 
   color: var(--text);
   background: var(--window);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ink: 255, 255, 255;
-    --text: #f5f5f7;
-    --text-muted: #98989d;
-    --window: #1e1e20;
-    --sidebar: #29292c;
-    --group: #2a2a2d;
-    --popup: #333336;
-    --control: #48484b;
-    --control-hover: #545458;
-    --separator: rgba(255, 255, 255, 0.09);
-    --code: rgba(0, 0, 0, 0.3);
-    --accent-primary: #0a84ff;
-    --accent-secondary: #4da3ff;
-    --success: #30d158;
-    --warning: #ff9f0a;
-    --danger: #ff6961;
-  }
 }
 
 * {
@@ -80,6 +77,7 @@ h2 {
 }
 
 h3 {
+  color: var(--text-title);
   font-size: 13px;
 }
 
@@ -131,14 +129,16 @@ input::placeholder {
 
 button[type="submit"],
 .action-button.primary {
-  background: var(--accent-primary);
-  border-color: transparent;
-  color: #fff;
+  background: linear-gradient(var(--button-top), var(--button-bottom));
+  border-color: var(--button-border);
+  color: var(--button-text);
+  font-weight: 600;
 }
 
 button[type="submit"]:hover:not(:disabled),
 .action-button.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent-primary) 88%, #fff);
+  background: linear-gradient(var(--button-top), var(--button-bottom));
+  filter: brightness(1.08);
 }
 
 /* A switch, as in System Settings */
@@ -221,12 +221,8 @@ button[type="submit"]:hover:not(:disabled),
 
 .nav-item[aria-current="page"],
 .nav-item[aria-current="page"]:hover {
-  background: var(--accent-primary);
-  color: #fff;
-}
-
-.nav-item[aria-current="page"] .row-detail {
-  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 210, 74, 0.14);
+  color: var(--active);
 }
 
 .nav-icon {
@@ -235,23 +231,12 @@ button[type="submit"]:hover:not(:disabled),
   height: 20px;
   padding: 4px;
   border-radius: 5px;
-  color: #fff;
+  color: var(--button-text);
+  background: var(--gold-soft);
 }
 
-.nav-icon.orange {
-  background: #ff9500;
-}
-
-.nav-icon.blue {
-  background: #32ade6;
-}
-
-.nav-icon.gray {
-  background: #8e8e93;
-}
-
-.nav-icon.green {
-  background: #34c759;
+.nav-item[aria-current="page"] .nav-icon {
+  background: var(--active);
 }
 
 .nav-account {
@@ -263,7 +248,7 @@ button[type="submit"]:hover:not(:disabled),
   flex: none;
   width: 32px;
   height: 32px;
-  color: #a1a1a6;
+  color: var(--gold-soft);
 }
 
 .sidebar-footer {
@@ -283,10 +268,18 @@ button[type="submit"]:hover:not(:disabled),
 .toolbar {
   flex: none;
   height: 52px;
+  background: var(--popup);
+  border-bottom: 1px solid var(--separator);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 20px;
+}
+
+.toolbar h1,
+.section-title,
+.modal h2 {
+  color: var(--text-title);
 }
 
 .toolbar h1 {
@@ -312,7 +305,7 @@ button[type="submit"]:hover:not(:disabled),
 .pane {
   max-width: 680px;
   margin: 0 auto;
-  padding: 4px 20px 28px;
+  padding: 20px 20px 28px;
   display: flex;
   flex-direction: column;
   gap: 10px;

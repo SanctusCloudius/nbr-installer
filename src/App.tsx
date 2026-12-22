@@ -249,10 +249,10 @@ function App() {
   };
 
   const navItems = [
-    { id: "game", Icon: FaGamepad, color: "orange" },
-    { id: "apps", Icon: FaCubes, color: "blue" },
-    { id: "tools", Icon: FaScrewdriverWrench, color: "green" },
-    { id: "settings", Icon: FaGear, color: "gray" },
+    { id: "game", Icon: FaGamepad },
+    { id: "apps", Icon: FaCubes },
+    { id: "tools", Icon: FaScrewdriverWrench },
+    { id: "settings", Icon: FaGear },
   ] as const;
 
   const otherApps = [
@@ -315,14 +315,14 @@ function App() {
             </span>
           </div>
         </button>
-        {navItems.map(({ id, Icon, color }) => (
+        {navItems.map(({ id, Icon }) => (
           <button
             key={id}
             className="nav-item"
             aria-current={pane === id ? "page" : undefined}
             onClick={() => setPane(id)}
           >
-            <Icon className={`nav-icon ${color}`} aria-hidden="true" />
+            <Icon className="nav-icon" aria-hidden="true" />
             {paneTitles[id]}
           </button>
         ))}

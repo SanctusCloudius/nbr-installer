@@ -93,6 +93,15 @@ export const Game = ({
   const free =
     !!game?.signedAt && !!expiresAt && expiresAt - game.signedAt < 8 * DAY;
 
+  /** Share of the signature's life that is left, from 0 to 1. */
+  const remaining =
+    game?.signedAt && expiresAt
+      ? Math.min(
+          1,
+          Math.max(0, (expiresAt - now) / (expiresAt - game.signedAt)),
+        )
+      : null;
+
   const title = () => {
     if (expired) return t("nbr.expired");
     if (days === null) return t("nbr.expiry_unknown");
@@ -139,6 +148,11 @@ export const Game = ({
             <span className="expiry-title">{title()}</span>
             {details.length > 0 && (
               <span className="row-detail">{details.join(" · ")}</span>
+            )}
+            {remaining !== null && (
+              <div className="expiry-gauge" aria-hidden="true">
+                <div style={{ width: `${remaining * 100}%` }} />
+              </div>
             )}
           </div>
           <button className="action-button primary" onClick={onInstall}>

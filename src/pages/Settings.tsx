@@ -261,10 +261,10 @@ export const Settings = ({
                 initialTopMostItemIndex={filteredLogs.length - 1}
                 itemContent={(_index, log) => (
                   <div className="log-entry">
-                    <span style={{ color: "gray" }}>[{log.timestamp}]</span>{" "}
+                    <span style={{ color: "#cbb58a" }}>[{log.timestamp}]</span>{" "}
                     {getHtmlForLevel(log.level)}{" "}
                     {log.target ? (
-                      <span style={{ color: "#aaa" }}>{log.target}</span>
+                      <span style={{ color: "#c9a24a" }}>{log.target}</span>
                     ) : (
                       ""
                     )}{" "}
@@ -319,15 +319,15 @@ export const Settings = ({
 function getHtmlForLevel(level: LogLevel) {
   switch (level) {
     case LogLevel.Trace:
-      return <span style={{ color: "purple" }}>[TRACE]</span>;
+      return <span style={{ color: "#c9a24a" }}>[TRACE]</span>;
     case LogLevel.Debug:
-      return <span style={{ color: "blue" }}>[DEBUG]</span>;
+      return <span style={{ color: "#cbb58a" }}>[DEBUG]</span>;
     case LogLevel.Info:
-      return <span style={{ color: "green" }}>[INFO]</span>;
+      return <span style={{ color: "#2fb36a" }}>[INFO]</span>;
     case LogLevel.Warn:
-      return <span style={{ color: "orange" }}>[WARN]</span>;
+      return <span style={{ color: "#f0b54a" }}>[WARN]</span>;
     case LogLevel.Error:
-      return <span style={{ color: "red" }}>[ERROR]</span>;
+      return <span style={{ color: "#ff7a66" }}>[ERROR]</span>;
     default:
       return <span>[UNKNOWN]</span>;
   }
