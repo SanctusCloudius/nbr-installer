@@ -195,3 +195,19 @@
 .credentials-warning {
   margin: 0;
 }
+
+.two-factor-hint {
+  max-width: 26rem;
+}
+
+.two-factor-error {
+  max-width: 26rem;
+  color: #ff8a8a;
+}
+
+.two-factor-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}

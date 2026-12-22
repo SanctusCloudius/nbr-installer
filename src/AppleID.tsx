@@ -12,6 +12,21 @@ import { useTranslation } from "react-i18next";
 
 const storePromise = load("data.json");
 
+type TwoFactorParams = {
+  lastError: string | null;
+  // The last method failed, so a code cannot be submitted until another is chosen.
+  unknown: boolean;
+  sms: boolean;
+  numbers: { id: number; lastTwoDigits: string }[];
+  selectedNumberId: number | null;
+};
+
+type TwoFactorReply =
+  | { kind: "code"; code: string }
+  | { kind: "sms"; id: number }
+  | { kind: "devices" }
+  | { kind: "abort" };
+
 export const AppleID = ({
   loggedInAs,
   setLoggedInAs,
@@ -27,7 +42,7 @@ export const AppleID = ({
   const [emailInput, setEmailInput] = useState<string>("");
   const [passwordInput, setPasswordInput] = useState<string>("");
   const [saveCredentials, setSaveCredentials] = useState<boolean>(false);
-  const [tfaOpen, setTfaOpen] = useState<boolean>(false);
+  const [tfaParams, setTfaParams] = useState<TwoFactorParams | null>(null);
   const [tfaCode, setTfaCode] = useState<string>("");
   const [addAccountOpen, setAddAccountOpen] = useState<boolean>(false);
   const [anisetteServer] = useStore<string>(
@@ -64,10 +79,20 @@ export const AppleID = ({
   useEffect(() => {
     if (!listenerAdded.current) {
       (async () => {
-        const unlistenFn = await listen("2fa-required", () => {
-          setTfaOpen(true);
-        });
-        unlisten.current = unlistenFn;
+        const unlistenRequired = await listen<TwoFactorParams>(
+          "2fa-required",
+          (event) => {
+            setTfaCode("");
+            setTfaParams(event.payload);
+          },
+        );
+        const unlistenClosed = await listen("2fa-closed", () =>
+          setTfaParams(null),
+        );
+        unlisten.current = () => {
+          unlistenRequired();
+          unlistenClosed();
+        };
       })();
       listenerAdded.current = true;
     }
@@ -75,6 +100,17 @@ export const AppleID = ({
       unlisten.current();
     };
   }, []);
+
+  // The backend asks again if the code is wrong or another method is chosen.
+  const replyToTwoFactor = async (reply: TwoFactorReply) => {
+    await emit("2fa-reply", reply);
+    setTfaParams(null);
+    setTfaCode("");
+  };
+
+  const selectedNumber = tfaParams?.numbers.find(
+    (n) => n.id === tfaParams.selectedNumberId,
+  );
 
   const certListenerAdded = useRef<boolean>(false);
   const certUnlisten = useRef<() => void>(() => {});
@@ -266,30 +302,79 @@ export const AppleID = ({
           </div>
         )}
       </div>
-      <Modal sizeFit isOpen={tfaOpen} zIndex={2000}>
+      <Modal sizeFit isOpen={tfaParams !== null} zIndex={2000}>
         <h2>{t("apple_id.two_factor_title")}</h2>
-        <p>{t("apple_id.two_factor_prompt")}</p>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (tfaCode.length !== 6) {
-              toast.warning(t("apple_id.valid_6digit"));
-              return;
-            }
-            await emit("2fa-recieved", tfaCode);
-            setTfaOpen(false);
-            setTfaCode("");
-          }}
-        >
-          <input
-            type="text"
-            placeholder={t("apple_id.verification_placeholder")}
-            value={tfaCode}
-            onChange={(e) => setTfaCode(e.target.value)}
-            style={{ marginRight: "0.5em" }}
-          />
-          <button type="submit">{t("apple_id.submit")}</button>
-        </form>
+        {tfaParams?.lastError && (
+          <p className="two-factor-error">{tfaParams.lastError}</p>
+        )}
+        {tfaParams?.unknown ? (
+          <p>{t("apple_id.two_factor_choose_method")}</p>
+        ) : (
+          <>
+            <p>
+              {tfaParams?.sms
+                ? t("apple_id.two_factor_sms_prompt", {
+                    digits: selectedNumber?.lastTwoDigits ?? "",
+                  })
+                : t("apple_id.two_factor_prompt")}
+            </p>
+            {!tfaParams?.sms && (
+              <p className="settings-hint two-factor-hint">
+                {t("apple_id.two_factor_manual_hint")}
+              </p>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const code = tfaCode.replace(/\s/g, "");
+                if (!/^\d{6}$/.test(code)) {
+                  toast.warning(t("apple_id.valid_6digit"));
+                  return;
+                }
+                await replyToTwoFactor({ kind: "code", code });
+              }}
+            >
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder={t("apple_id.verification_placeholder")}
+                value={tfaCode}
+                onChange={(e) => setTfaCode(e.target.value)}
+                style={{ marginRight: "0.5em" }}
+              />
+              <button type="submit">{t("apple_id.submit")}</button>
+            </form>
+          </>
+        )}
+        <div className="two-factor-methods">
+          {tfaParams?.numbers.map((number) => (
+            <button
+              key={number.id}
+              type="button"
+              className="action-button primary"
+              onClick={() => replyToTwoFactor({ kind: "sms", id: number.id })}
+            >
+              {t("apple_id.two_factor_send_sms", {
+                digits: number.lastTwoDigits,
+              })}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="action-button primary"
+            onClick={() => replyToTwoFactor({ kind: "devices" })}
+          >
+            {t("apple_id.two_factor_send_devices")}
+          </button>
+          <button
+            type="button"
+            className="action-button danger"
+            onClick={() => replyToTwoFactor({ kind: "abort" })}
+          >
+            {t("common.cancel")}
+          </button>
+        </div>
       </Modal>
       <Modal sizeFit isOpen={certs !== null} zIndex={2000}>
         <h2 className="cert-header">{t("apple_id.max_certs_title")}</h2>

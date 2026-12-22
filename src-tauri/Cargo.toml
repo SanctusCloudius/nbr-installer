@@ -1,6 +1,6 @@
 [package]
 name = "nbr-installer"
-version = "1.1.0"
+version = "1.1.1"
 description = "Installs Naruto Blazing Revival on iPhone"
 authors = ["NBR", "nab138"]
 edition = "2024"

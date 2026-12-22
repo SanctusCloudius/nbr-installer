@@ -24,7 +24,7 @@ use serde_json::Value;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Listener, State, Window};
 use tauri_plugin_store::StoreExt;
-use tracing::debug;
+use tracing::{debug, warn};
 
 use crate::{
     error::AppError,
@@ -158,6 +158,30 @@ pub fn reset_anisette_state(
     Ok(res)
 }
 
+/// How long the user has to enter a verification code or pick another method.
+const TWO_FACTOR_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// The user's answer to the two-factor prompt, sent by the frontend.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+enum TwoFactorReply {
+    Code { code: String },
+    Sms { id: u32 },
+    Devices,
+    Abort,
+}
+
+impl From<TwoFactorReply> for TwoFactorCallbackResponse {
+    fn from(reply: TwoFactorReply) -> Self {
+        match reply {
+            TwoFactorReply::Code { code } => Self::SubmitCode(code),
+            TwoFactorReply::Sms { id } => Self::SendSms(id),
+            TwoFactorReply::Devices => Self::SendToDevices,
+            TwoFactorReply::Abort => Self::Abort,
+        }
+    }
+}
+
 async fn login(
     app: &AppHandle,
     window: Window,
@@ -171,21 +195,31 @@ async fn login(
             let window_clone = window_clone.clone();
 
             async move {
-                window_clone
-                    .emit("2fa-required", params)
-                    .context("Failed to emit 2fa-required event")?;
-
-                let (tx, rx) = std::sync::mpsc::channel::<String>();
-                let handler_id = window_clone.listen("2fa-recieved", move |event| {
-                    let code = event.payload();
-                    let _ = tx.send(code.to_string());
+                let (tx, rx) = std::sync::mpsc::channel::<TwoFactorReply>();
+                let handler_id = window_clone.listen("2fa-reply", move |event| {
+                    match serde_json::from_str::<TwoFactorReply>(event.payload()) {
+                        Ok(reply) => {
+                            let _ = tx.send(reply);
+                        }
+                        // The payload may hold the code, so it is not logged.
+                        Err(_) => warn!("Ignored an invalid two-factor reply"),
+                    }
                 });
 
-                let result = rx.recv_timeout(Duration::from_secs(120))?;
-                window_clone.unlisten(handler_id);
+                let emitted = window_clone.emit("2fa-required", params);
+                if emitted.is_err() {
+                    window_clone.unlisten(handler_id);
+                }
+                emitted.context("Failed to emit 2fa-required event")?;
 
-                let code = result.trim_matches('"').to_string();
-                Ok(TwoFactorCallbackResponse::SubmitCode(code))
+                let reply = rx.recv_timeout(TWO_FACTOR_TIMEOUT);
+                window_clone.unlisten(handler_id);
+                if reply.is_err() {
+                    let _ = window_clone.emit("2fa-closed", ());
+                }
+
+                let reply = reply.context("No verification code was entered in time")?;
+                Ok(TwoFactorCallbackResponse::from(reply))
             }
             .boxed()
         }
@@ -342,4 +376,33 @@ pub async fn delete_app_id(
     dev_session.delete_app_id(&team, &app_id_id, None).await?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(json: &str) -> TwoFactorCallbackResponse {
+        serde_json::from_str::<TwoFactorReply>(json).unwrap().into()
+    }
+
+    #[test]
+    fn reads_every_two_factor_reply() {
+        assert!(matches!(
+            parse(r#"{"kind":"code","code":"012345"}"#),
+            TwoFactorCallbackResponse::SubmitCode(code) if code == "012345"
+        ));
+        assert!(matches!(
+            parse(r#"{"kind":"sms","id":1}"#),
+            TwoFactorCallbackResponse::SendSms(1)
+        ));
+        assert!(matches!(
+            parse(r#"{"kind":"devices"}"#),
+            TwoFactorCallbackResponse::SendToDevices
+        ));
+        assert!(matches!(
+            parse(r#"{"kind":"abort"}"#),
+            TwoFactorCallbackResponse::Abort
+        ));
+    }
 }
