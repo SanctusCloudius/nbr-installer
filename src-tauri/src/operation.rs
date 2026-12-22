@@ -14,6 +14,7 @@ struct OperationUpdate<'a> {
     update_type: &'a str,
     step_id: &'a str,
     extra_details: Option<AppError>,
+    percent: Option<u8>,
 }
 
 impl<'a> Operation<'a> {
@@ -34,6 +35,21 @@ impl<'a> Operation<'a> {
                     update_type: "started",
                     step_id: id,
                     extra_details: None,
+                    percent: None,
+                },
+            )
+            .map_err(|e| AppError::OperationUpdate(e.to_string()))
+    }
+
+    pub fn progress(&self, id: &str, percent: u8) -> Result<(), AppError> {
+        self.window
+            .emit(
+                &format!("operation_{}", self.id),
+                OperationUpdate {
+                    update_type: "progress",
+                    step_id: id,
+                    extra_details: None,
+                    percent: Some(percent),
                 },
             )
             .map_err(|e| AppError::OperationUpdate(e.to_string()))
@@ -47,6 +63,7 @@ impl<'a> Operation<'a> {
                     update_type: "finished",
                     step_id: id,
                     extra_details: None,
+                    percent: None,
                 },
             )
             .map_err(|e| AppError::OperationUpdate(e.to_string()))
@@ -60,6 +77,7 @@ impl<'a> Operation<'a> {
                     update_type: "failed",
                     step_id: id,
                     extra_details: Some(error.clone()),
+                    percent: None,
                 },
             )
             .map_err(|e| AppError::OperationUpdate(e.to_string()))?;

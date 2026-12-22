@@ -44,7 +44,7 @@
     "must_be_logged_in": "Vous devez être connecté !",
     "must_select_device": "Vous devez sélectionner un appareil !",
     "ipa_files": "Fichiers IPA",
-    "logo_alt": "Logo iloader"
+    "logo_alt": "Logo NBR Installer"
   },
   "apple_id": {
     "title": "Identifiant Apple",
@@ -75,7 +75,7 @@
     "valid_6digit": "Veuillez saisir un code valide à 6 chiffres.",
     "submit": "Soumettre",
     "max_certs_title": "Nombre maximum de certificats atteint",
-    "max_certs_desc": "iloader révoquera vos certificats existants et en générera un nouveau.",
+    "max_certs_desc": "NBR Installer révoquera vos certificats existants et en générera un nouveau.",
     "hide_certificate_list": "Masquer la liste des certificats",
     "choose_what_to_revoke": "Choisir quoi révoquer",
     "continue": "Continuer",
@@ -197,7 +197,7 @@
     "stored_rppairing_deleted_success": "Jumelage enregistré supprimé avec succès !",
     "failed_delete_stored_rppairing": "Échec de la suppression du jumelage enregistré",
     "dont_use_keyring": "Ne pas utiliser le trousseau",
-    "dont_use_keyring_message": "Cela rend iloader moins sécurisé en stockant les fichiers de jumelage, l'état d'Anisette et les certificats sur le disque. N'activez ceci que si le stockage par défaut via le trousseau ne fonctionne pas et que vous comprenez les risques encourus."
+    "dont_use_keyring_message": "Cela rend NBR Installer moins sécurisé en stockant les fichiers de jumelage, l'état d'Anisette et les certificats sur le disque. N'activez ceci que si le stockage par défaut via le trousseau ne fonctionne pas et que vous comprenez les risques encourus."
   },
   "dialog": {
     "confirm": "Confirmer",
@@ -262,7 +262,7 @@
         "Essayez de lancer l'application avec des permissions élevées (en tant qu'administrateur/root)."
       ],
       "filesystem": [
-        "Assurez-vous qu'iloader dispose des permissions nécessaires pour lire et écrire des fichiers sur votre système."
+        "Assurez-vous que NBR Installer dispose des permissions nécessaires pour lire et écrire des fichiers sur votre système."
       ],
       "not_enough_app_ids": [
         "Vous ne disposez pas de suffisamment d'identifiants d'application pour installer cette application.",
@@ -276,6 +276,20 @@
       ]
     },
     "support_message": "Si le problème persiste, appuyez sur \"Copier dans le presse-papiers\" et envoyez l'erreur copiée sur <discord>Discord</discord> ou dans un <github>ticket GitHub</github> pour obtenir de l'aide."
+  },
+  "nbr": {
+    "download_suggestion": "Vérifiez votre connexion internet et réessayez. Vous pouvez aussi télécharger l'IPA sur https://cdn.nbrevival.uk/client/beta/ et utiliser le bouton « Importer IPA ».",
+    "install_game": "Installer le jeu",
+    "install_hint": "Télécharge la dernière version, la signe avec votre identifiant Apple et l'installe sur l'iPhone sélectionné. Avec un compte Apple gratuit, le jeu ne s'ouvre plus après 7 jours : réinstallez-le avant, avec le même identifiant Apple et sans le supprimer.",
+    "latest_version": "Dernière version : {{version}}",
+    "other_installers": "Autres installateurs",
+    "based_on": "Basé sur iloader",
+    "install_title": "Installation de Naruto Blazing Revival",
+    "install_success_title": "Jeu installé !",
+    "install_success_message": "Si iOS bloque le jeu : activez le mode développeur dans Réglages > Confidentialité et sécurité, puis approuvez votre identifiant Apple dans Réglages > Général > VPN et gestion de l'appareil.",
+    "install_step_download": "Télécharger le jeu",
+    "install_step_install": "Signer et installer le jeu",
+    "support_message": "Si le problème persiste, copiez l'erreur ci-dessous et envoyez-la sur le Discord de Naruto Blazing Revival."
   },
   "update": {
     "new_version_available": "Une nouvelle version est disponible : {{version}}. Voulez-vous mettre à jour ?",

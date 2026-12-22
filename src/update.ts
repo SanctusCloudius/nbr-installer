@@ -5,7 +5,14 @@ import { toast } from "sonner";
 import i18n from "./i18next";
 
 export async function checkForUpdates() {
-  const update = await check();
+  let update;
+  try {
+    update = await check();
+  } catch (e) {
+    // Expected until an update feed is configured in tauri.conf.json.
+    console.warn("Unable to check for updates:", e);
+    return;
+  }
   if (update) {
     if (
       !(await ask(

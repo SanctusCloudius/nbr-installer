@@ -9,7 +9,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { ErrorVariant, getErrorSuggestions, parseLinkToken } from "../errors";
 import { useStore } from "../StoreContext";
 import { usePlatform } from "../PlatformContext";
@@ -41,9 +41,13 @@ export default ({
 
   const getSuggestions = useCallback(
     (type: ErrorVariant): string[] => {
+      // The generic advice for this error is about SideStore.
+      if (operation.id === "install_game" && type === "download") {
+        return [t("nbr.download_suggestion")];
+      }
       return getErrorSuggestions(t, type, platform, anisetteServer);
     },
-    [anisetteServer, t, platform],
+    [anisetteServer, t, platform, operation.id],
   );
 
   useEffect(() => {
@@ -119,7 +123,14 @@ export default ({
                 </div>
 
                 <div className="operation-step-internal">
-                  <p>{t(step.titleKey)}</p>
+                  <p>
+                    {t(step.titleKey)}
+                    {started &&
+                      !completed &&
+                      !failed &&
+                      operationState.progress[step.id] !== undefined &&
+                      ` (${operationState.progress[step.id]} %)`}
+                  </p>
                   {failed && (
                     <>
                       <pre className="operation-extra-details">
@@ -198,27 +209,7 @@ export default ({
           )}
           {!underage && (
             <p>
-              <Trans
-                i18nKey="error.support_message"
-                components={{
-                  discord: (
-                    <span
-                      onClick={() => openUrl("https://discord.gg/EA6yVgydBz")}
-                      role="link"
-                      className="error-link"
-                    />
-                  ),
-                  github: (
-                    <span
-                      onClick={() =>
-                        openUrl("https://github.com/nab138/iloader/issues")
-                      }
-                      role="link"
-                      className="error-link"
-                    />
-                  ),
-                }}
-              />
+              {t("nbr.support_message")}
             </p>
           )}
           <button

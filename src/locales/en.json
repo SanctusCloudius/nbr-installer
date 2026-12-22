@@ -45,7 +45,7 @@
     "must_be_logged_in": "You must be logged in!",
     "must_select_device": "You must select a device!",
     "ipa_files": "IPA Files",
-    "logo_alt": "iloader logo"
+    "logo_alt": "NBR Installer logo"
   },
   "apple_id": {
     "title": "Apple ID",
@@ -76,7 +76,7 @@
     "valid_6digit": "Please enter a valid 6-digit code.",
     "submit": "Submit",
     "max_certs_title": "Maximum certificates reached",
-    "max_certs_desc": "iloader will revoke your existing certificates and generate a new one.",
+    "max_certs_desc": "NBR Installer will revoke your existing certificates and generate a new one.",
     "hide_certificate_list": "Hide certificate list",
     "choose_what_to_revoke": "Choose what to revoke",
     "continue": "Continue",
@@ -198,7 +198,7 @@
     "stored_rppairing_deleted_success": "Stored pairing deleted successfully!",
     "failed_delete_stored_rppairing": "Failed to delete stored pairing",
     "dont_use_keyring": "Don't use keyring",
-    "dont_use_keyring_message": "This makes iloader less secure by storing pairing files, anisette state, and certificates on disk. Enable this only if the default keyring storage doesn't work and you understand the risks."
+    "dont_use_keyring_message": "This makes NBR Installer less secure by storing pairing files, anisette state, and certificates on disk. Enable this only if the default keyring storage doesn't work and you understand the risks."
   },
   "dialog": {
     "confirm": "Confirm",
@@ -263,7 +263,7 @@
         "Try running the app with elevated permissions (as administrator/root)."
       ],
       "filesystem": [
-        "Make sure iloader has permission to read and write files on your system."
+        "Make sure NBR Installer has permission to read and write files on your system."
       ],
       "not_enough_app_ids": [
         "You do not have enough App IDs available to install this app.",
@@ -277,6 +277,20 @@
       ]
     },
     "support_message": "If the issue persists, press \"Copy to clipboard\" and send the copied error to the <discord>Discord</discord> or a <github>GitHub issue</github> for support."
+  },
+  "nbr": {
+    "download_suggestion": "Check your internet connection and try again. You can also download the IPA from https://cdn.nbrevival.uk/client/beta/ and use the \"Import IPA\" button.",
+    "install_game": "Install the game",
+    "install_hint": "Downloads the latest version, signs it with your Apple ID and installs it on the selected iPhone. With a free Apple ID, the game stops opening after 7 days: install it again before then, with the same Apple ID and without deleting it.",
+    "latest_version": "Latest version: {{version}}",
+    "other_installers": "Other installers",
+    "based_on": "Based on iloader",
+    "install_title": "Installing Naruto Blazing Revival",
+    "install_success_title": "Game installed!",
+    "install_success_message": "If iOS blocks the game: enable Developer Mode in Settings > Privacy & Security, then trust your Apple ID in Settings > General > VPN & Device Management.",
+    "install_step_download": "Download the game",
+    "install_step_install": "Sign & install the game",
+    "support_message": "If the issue persists, copy the error below and send it to the Naruto Blazing Revival Discord."
   },
   "update": {
     "new_version_available": "A new version is available: {{version}}. Do you want to update?",

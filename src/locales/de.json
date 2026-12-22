@@ -44,7 +44,7 @@
     "must_be_logged_in": "Du musst angemeldet sein!",
     "must_select_device": "Du musst ein Gerät auswählen!",
     "ipa_files": "IPA-Dateien",
-    "logo_alt": "iloader-Logo"
+    "logo_alt": "NBR Installer-Logo"
   },
   "apple_id": {
     "title": "Apple-ID",
@@ -75,7 +75,7 @@
     "valid_6digit": "Bitte einen gültigen 6-stelligen Code eingeben.",
     "submit": "Absenden",
     "max_certs_title": "Maximale Zertifikatanzahl erreicht",
-    "max_certs_desc": "iloader widerruft deine vorhandenen Zertifikate und erstellt ein neues.",
+    "max_certs_desc": "NBR Installer widerruft deine vorhandenen Zertifikate und erstellt ein neues.",
     "hide_certificate_list": "Zertifikatliste ausblenden",
     "choose_what_to_revoke": "Auswählen, was widerrufen werden soll",
     "continue": "Weiter"
@@ -194,6 +194,20 @@
     "title": "Ein Fehler ist aufgetreten: {{msg}}",
     "unknown": "Unbekannt",
     "support_message": "Wenn das Problem weiterhin besteht, \"In die Zwischenablage kopieren\" drücken und den kopierten Fehler im <discord>Discord</discord> oder als <github>GitHub-Issue</github> melden."
+  },
+  "nbr": {
+    "download_suggestion": "Prüfe deine Internetverbindung und versuche es erneut. Du kannst die IPA auch von https://cdn.nbrevival.uk/client/beta/ laden und über den IPA-Import installieren.",
+    "install_game": "Spiel installieren",
+    "install_hint": "Lädt die neueste Version herunter, signiert sie mit deiner Apple-ID und installiert sie auf dem ausgewählten iPhone. Mit einer kostenlosen Apple-ID startet das Spiel nach 7 Tagen nicht mehr: Installiere es vorher erneut, mit derselben Apple-ID und ohne es zu löschen.",
+    "latest_version": "Neueste Version: {{version}}",
+    "other_installers": "Weitere Installer",
+    "based_on": "Basiert auf iloader",
+    "install_title": "Naruto Blazing Revival wird installiert",
+    "install_success_title": "Spiel installiert!",
+    "install_success_message": "Falls iOS das Spiel blockiert: Aktiviere den Entwicklermodus unter Einstellungen > Datenschutz & Sicherheit und vertraue deiner Apple-ID unter Einstellungen > Allgemein > VPN & Geräteverwaltung.",
+    "install_step_download": "Spiel herunterladen",
+    "install_step_install": "Spiel signieren und installieren",
+    "support_message": "Wenn das Problem weiterhin besteht, kopiere den Fehler unten und sende ihn an den Naruto-Blazing-Revival-Discord."
   },
   "update": {
     "new_version_available": "Eine neue Version ist verfügbar: {{version}}. Möchtest du aktualisieren?",

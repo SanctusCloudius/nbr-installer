@@ -16,6 +16,7 @@ export type OperationStep = {
 export type OperationState = {
   current: Operation;
   completed: string[];
+  progress: { [stepId: string]: number };
   started: string[];
   failed: {
     stepId: string;
@@ -34,7 +35,27 @@ type OperationFailedUpdate = {
   extraDetails: AppError;
 };
 
-export type OperationUpdate = OperationInfoUpdate | OperationFailedUpdate;
+type OperationProgressUpdate = {
+  updateType: "progress";
+  stepId: string;
+  percent: number;
+};
+
+export type OperationUpdate =
+  | OperationInfoUpdate
+  | OperationProgressUpdate
+  | OperationFailedUpdate;
+
+export const installGameOperation: Operation = {
+  id: "install_game",
+  titleKey: "nbr.install_title",
+  successTitleKey: "nbr.install_success_title",
+  successMessageKey: "nbr.install_success_message",
+  steps: [
+    { id: "download", titleKey: "nbr.install_step_download" },
+    { id: "install", titleKey: "nbr.install_step_install" },
+  ],
+};
 
 export const installSideStoreOperation: Operation = {
   id: "install_sidestore",

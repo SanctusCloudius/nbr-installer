@@ -88,7 +88,10 @@ export const Settings = ({
     return log.level >= Number(logLevelFilter);
   });
 
-  const [lang, setLang] = useStore<string>("lang", "en");
+  const [lang, setLang] = useStore<string>(
+    "lang",
+    i18n.resolvedLanguage ?? "en",
+  );
 
   useEffect(() => {
     i18n.changeLanguage(lang);

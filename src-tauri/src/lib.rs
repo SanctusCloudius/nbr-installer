@@ -8,6 +8,8 @@ mod sideload;
 mod pairing;
 #[macro_use]
 mod secure_storage;
+#[macro_use]
+mod game;
 mod error;
 mod logging;
 mod operation;
@@ -20,6 +22,7 @@ use crate::{
     device::{
         DeviceInfoMutex, PairingCancelToken, cancel_pairing, list_devices, set_selected_device,
     },
+    game::{install_game_operation, latest_game},
     pairing::{
         delete_stored_rppairing, export_pairing_cmd, has_stored_rppairing, installed_pairing_apps,
         place_pairing_cmd,
@@ -49,7 +52,7 @@ pub fn run() {
 
             let file_appender = tracing_appender::rolling::RollingFileAppender::builder()
                 .rotation(tracing_appender::rolling::Rotation::DAILY)
-                .filename_prefix("iloader")
+                .filename_prefix("nbr-installer")
                 .filename_suffix("log")
                 .max_log_files(2)
                 .build(&log_dir)
@@ -111,6 +114,8 @@ pub fn run() {
             delete_account,
             list_devices,
             sideload_operation,
+            latest_game,
+            install_game_operation,
             set_selected_device,
             install_sidestore_operation,
             get_certificates,

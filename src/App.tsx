@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
+  installGameOperation,
   sideloadOperation,
   installSideStoreOperation,
   installLiveContainerOperation,
@@ -23,7 +24,7 @@ import { Settings } from "./pages/Settings";
 import { Pairing } from "./pages/Pairing";
 import { getVersion } from "@tauri-apps/api/app";
 import { checkForUpdates } from "./update";
-import logo from "./iloader.svg";
+import logo from "./nbr-logo.png";
 import { GlassCard } from "./components/GlassCard";
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "./PlatformContext";
@@ -40,6 +41,7 @@ function App() {
     null | "certificates" | "appids" | "pairing"
   >(null);
   const [version, setVersion] = useState<string>("");
+  const [gameVersion, setGameVersion] = useState<string | null>(null);
 
   const refreshDevicesRef = useRef<(() => void) | null>(null);
 
@@ -72,6 +74,13 @@ function App() {
     checkForUpdates();
   }, []);
 
+  useEffect(() => {
+    // Only used for display: installing looks up the current build again.
+    invoke<{ version: string }>("latest_game")
+      .then((game) => setGameVersion(game.version))
+      .catch((e) => console.error("Unable to look up the game version:", e));
+  }, []);
+
   const shortcutLabel = useCallback(
     (mac: string, windows: string, linux?: string) => {
       if (platform === "mac") return mac;
@@ -91,6 +100,7 @@ function App() {
         started: [],
         failed: [],
         completed: [],
+        progress: {},
       });
       return new Promise<void>(async (resolve, reject) => {
         const unlistenFn = await listen<OperationUpdate>(
@@ -107,6 +117,14 @@ function App() {
                 return {
                   ...old,
                   completed: [...old.completed, event.payload.stepId],
+                };
+              } else if (event.payload.updateType === "progress") {
+                return {
+                  ...old,
+                  progress: {
+                    ...old.progress,
+                    [event.payload.stepId]: event.payload.percent,
+                  },
                 };
               } else if (event.payload.updateType === "failed") {
                 return {
@@ -185,7 +203,7 @@ function App() {
           <div className="title-block">
             <img src={logo} alt={t("app.logo_alt")} className="logo" />
             <div>
-              <h1 className="title">iloader</h1>
+              <h1 className="title">NBR Installer</h1>
               <p className="subtitle">{t("subtitle")}</p>
             </div>
           </div>
@@ -198,19 +216,6 @@ function App() {
             className="toolbar-button"
             onClick={async () => {
               try {
-                await openUrl("https://github.com/sponsors/nab138");
-              } catch (error) {
-                console.error("Failed to open GitHub link", error);
-                toast.error(t("app.open_github_failed"));
-              }
-            }}
-          >
-            ❤️ {t("app.donate")}
-          </button>
-          <button
-            className="toolbar-button"
-            onClick={async () => {
-              try {
                 await openUrl("https://github.com/nab138/iloader");
               } catch (error) {
                 console.error("Failed to open GitHub link", error);
@@ -218,7 +223,7 @@ function App() {
               }
             }}
           >
-            {t("app.github")}
+            {t("nbr.based_on")}
           </button>
         </div>
       </header>
@@ -313,7 +318,33 @@ function App() {
           </section>
           <section className="workspace-section">
             <div className="section-header">
-              <p className="section-label">{t("app.installers")}</p>
+              <p className="section-label">Naruto Blazing Revival</p>
+              <span className="section-hint">
+                {gameVersion &&
+                  t("nbr.latest_version", { version: gameVersion })}
+              </span>
+            </div>
+            <GlassCard className="panel">
+              <div className="action-row single-row">
+                <button
+                  className="action-button primary"
+                  onClick={() => {
+                    if (!ensuredLoggedIn() || !ensureSelectedDevice()) return;
+                    startOperation(installGameOperation, {}).catch((e) => {
+                      console.log(e.type);
+                      console.error(e.message);
+                    });
+                  }}
+                >
+                  {t("nbr.install_game")}
+                </button>
+              </div>
+              <p className="settings-hint">{t("nbr.install_hint")}</p>
+            </GlassCard>
+          </section>
+          <section className="workspace-section">
+            <div className="section-header">
+              <p className="section-label">{t("nbr.other_installers")}</p>
               <span className="section-hint">{t("app.choose_build")}</span>
             </div>
             <GlassCard className="panel">

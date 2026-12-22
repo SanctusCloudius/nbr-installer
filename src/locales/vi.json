@@ -22,7 +22,7 @@
   "app": {
     "language": "Ngôn ngữ",
     "github": "GitHub",
-    "donate": "Giúp iLoader",
+    "donate": "Giúp NBR Installer",
     "open_github_failed": "Không thể mở liên kết GitHub",
     "section_account": "Tài khoản",
     "section_placeholder": "Placeholder",
@@ -45,7 +45,7 @@
     "must_be_logged_in": "Bạn phãi đăng nhập đã!",
     "must_select_device": "Bạn phải cọn một thiết bị đã!",
     "ipa_files": "Các tệp IPA",
-    "logo_alt": "Logo iLoader"
+    "logo_alt": "Logo NBR Installer"
   },
   "apple_id": {
     "title": "ID Apple",
@@ -76,7 +76,7 @@
     "valid_6digit": "Vui lòng kiểm tra lại mã.",
     "submit": "Xác nhận",
     "max_certs_title": "Đã đạt số lượng chính chỉ được cho phép",
-    "max_certs_desc": "iLoader sẽ xoá một chứng chỉ và làm một cái mới.",
+    "max_certs_desc": "NBR Installer sẽ xoá một chứng chỉ và làm một cái mới.",
     "hide_certificate_list": "Ẩn danh sách chứng chỉ",
     "choose_what_to_revoke": "Nên thu hồi cái nào?",
     "continue": "Tiếp tục",
@@ -198,7 +198,7 @@
     "stored_rppairing_deleted_success": "Đã xóa tệp ghép nối đã lưu thành công!",
     "failed_delete_stored_rppairing": "Xóa tệp ghép nối đã lưu thất bại",
     "dont_use_keyring": "Không sử dụng chuỗi khóa (keyring)",
-    "dont_use_keyring_message": "Tùy chọn này làm giảm tính bảo mật của iloader do lưu trữ tệp ghép nối, trạng thái Anisette và chứng chỉ trực tiếp trên ổ đĩa. Chỉ bật tùy chọn này nếu bộ nhớ chuỗi khóa mặc định gặp lỗi và bạn hiểu rõ rủi ro."
+    "dont_use_keyring_message": "Tùy chọn này làm giảm tính bảo mật của NBR Installer do lưu trữ tệp ghép nối, trạng thái Anisette và chứng chỉ trực tiếp trên ổ đĩa. Chỉ bật tùy chọn này nếu bộ nhớ chuỗi khóa mặc định gặp lỗi và bạn hiểu rõ rủi ro."
   },
   "dialog": {
     "confirm": "Xác nhận",
@@ -263,7 +263,7 @@
         "Thử chạy ứng dụng với quyền nâng cao (dưới quyền quản trị viên / root)."
       ],
       "filesystem": [
-        "Đảm bảo iloader có quyền đọc và ghi tệp trên hệ thống của bạn."
+        "Đảm bảo NBR Installer có quyền đọc và ghi tệp trên hệ thống của bạn."
       ],
       "not_enough_app_ids": [
         "Bạn không còn đủ App ID khả dụng để cài đặt ứng dụng này.",
