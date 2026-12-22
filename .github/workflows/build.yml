@@ -24,7 +24,7 @@ jobs:
         include:
           - platform: "windows-latest"
             args: ""
-          - platform: "macos-latest"
+          - platform: "macos-15-intel"
             args: "--target universal-apple-darwin"
 
     runs-on: ${{ matrix.platform }}
@@ -46,7 +46,7 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-15-intel' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Add MSVC to PATH
         if: matrix.platform == 'windows-latest'
@@ -65,24 +65,24 @@ jobs:
         run: bun i --frozen-lockfile
 
       - name: Test
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'macos-15-intel'
         run: |
           bun run build
           cargo test --lib --manifest-path src-tauri/Cargo.toml
 
       - name: Clean old bundles
-        if: matrix.platform != 'macos-latest'
+        if: matrix.platform != 'macos-15-intel'
         run: bunx rimraf src-tauri/target/release/bundle
 
       - name: Clean old bundles
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'macos-15-intel'
         run: |
           bunx rimraf src-tauri/target/aarch64-apple-darwin/release/bundle
           bunx rimraf src-tauri/target/x86_64-apple-darwin/release/bundle
           bunx rimraf src-tauri/target/universal-apple-darwin/release/bundle
 
       - name: Export Apple signing secrets (release only)
-        if: matrix.platform == 'macos-latest' && env.HAVE_SIGNING_SECRETS == 'true' && github.event_name == 'release'
+        if: matrix.platform == 'macos-15-intel' && env.HAVE_SIGNING_SECRETS == 'true' && github.event_name == 'release'
         run: |
           echo "APPLE_CERTIFICATE=${{ secrets.DEV_ID_P12_BASE64 }}" >> $GITHUB_ENV
           echo "APPLE_CERTIFICATE_PASSWORD=${{ secrets.DEV_ID_P12_PASSWORD }}" >> $GITHUB_ENV
@@ -102,7 +102,7 @@ jobs:
           assetNamePattern: "[name]-[platform]-[arch][ext]"
 
       - name: Notarize & Staple DMG (release only)
-        if: matrix.platform == 'macos-latest' && env.HAVE_NOTARIZE_SECRETS == 'true' && github.event_name == 'release'
+        if: matrix.platform == 'macos-15-intel' && env.HAVE_NOTARIZE_SECRETS == 'true' && github.event_name == 'release'
         run: |
           DMG_PATH=$(find src-tauri/target -name "*.dmg" -print -quit)
           if [ -z "$DMG_PATH" ]; then
@@ -119,7 +119,7 @@ jobs:
 
       - name: Upload macOS DMG
         uses: actions/upload-artifact@v7
-        if: matrix.platform == 'macos-latest'
+        if: matrix.platform == 'macos-15-intel'
         with:
           name: macos-dmg-universal
           path: ${{ github.workspace }}/src-tauri/target/**/release/bundle/**/*.dmg
