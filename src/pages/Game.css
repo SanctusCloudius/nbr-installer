@@ -1,0 +1,41 @@
+.expiry-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+
+.expiry-icon {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--text-muted);
+}
+
+.expiry-icon.good {
+  color: var(--success);
+}
+
+.expiry-icon.soon {
+  color: var(--warning);
+}
+
+.expiry-icon.urgent {
+  color: var(--danger);
+}
+
+.expiry-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.expiry-card button {
+  flex: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.game-hint {
+  margin: 0;
+  padding: 0 12px;
+}

@@ -9,23 +9,23 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  background: #2c2c2e;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 0.65rem 0.9rem;
-  border-radius: 12px;
+  background: var(--popup);
+  border: 1px solid rgba(var(--ink), 0.08);
+  padding: 5px 10px;
+  border-radius: 8px;
   font-weight: 500;
 }
 
 .custom-dropdown.open .dropdown-toggle {
   border-color: var(--accent-primary);
-  background: #3a3a3c;
+  background: var(--control-hover);
 }
 
 .dropdown-caret {
-  border: solid rgba(255, 255, 255, 0.7);
-  border-width: 0 2px 2px 0;
+  border: solid rgba(var(--ink), 0.7);
+  border-width: 0 1.5px 1.5px 0;
   display: inline-block;
-  padding: 0.25rem;
+  padding: 2px;
   transform: rotate(45deg);
   transition: transform 0.2s ease;
 }
@@ -39,10 +39,10 @@
   top: calc(100% + 0.35rem);
   left: 0;
   width: 100%;
-  background: #2c2c2e;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+  background: var(--popup);
+  border: 1px solid rgba(var(--ink), 0.07);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
   padding: 0.35rem;
   z-index: 5;
   max-height: 260px;
@@ -64,10 +64,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  padding: 0.55rem 0.65rem;
+  padding: 5px 8px;
   border: none;
   background: transparent;
-  border-radius: 10px;
+  box-shadow: none;
+  border-radius: 5px;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -75,16 +76,16 @@
 
 .dropdown-option:hover,
 .dropdown-option:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--ink), 0.08);
 }
 
 .dropdown-option.selected {
   background: rgba(10, 132, 255, 0.18);
-  color: #fff;
+  color: var(--text);
 }
 
 .dropdown-option .checkmark {
   color: var(--accent-primary);
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 13px;
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import "./Device.css";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { FaCheck, FaMobileScreen } from "react-icons/fa6";
 import { Modal } from "./components/Modal";
 import { useError } from "./ErrorContext";
 import { AppError } from "./errors";
@@ -10,7 +10,7 @@ import { AppError } from "./errors";
 export type DeviceInfo = {
   name: string;
   id: number;
-  uuid: string;
+  udid: string;
   connectionType: "USB" | "Network" | "Unknown";
   version: string;
 };
@@ -197,37 +197,42 @@ export const Device = ({
           </button>
         </div>
       </Modal>
-      <h2 style={{ marginTop: 0 }}>{t("device.title")}</h2>
-      <div className="credentials-container">
+      <div className="group">
         {devices.length === 0 && (
-          <div>{t("device.no_devices_found_period")}</div>
+          <div className="row">
+            <FaMobileScreen className="row-icon muted" aria-hidden="true" />
+            <div className="row-text">
+              <span>{t("device.no_devices_found_period")}</span>
+              <span className="row-detail">{t("nbr.connect_hint")}</span>
+            </div>
+          </div>
         )}
         {devices.map((device) => {
           const isActive = selectedDevice?.id === device.id;
           return (
             <button
               key={device.id}
-              className={"device-card card" + (isActive ? " active" : "")}
+              className="row row-button"
+              aria-pressed={isActive}
               onClick={() => selectDevice(device)}
               disabled={waitingToPair !== null}
             >
-              <div className="device-meta">
-                <span className="device-name">{device.name}</span>
-                <span className="device-connection">
-                  {device.connectionType}
+              <FaMobileScreen className="row-icon" aria-hidden="true" />
+              <div className="row-text">
+                <span>{device.name}</span>
+                <span className="row-detail">
+                  iOS {device.version} · {device.connectionType}
                 </span>
               </div>
               {isActive && (
-                <span className="device-selected-pill">
-                  {t("device.selected")}
-                </span>
+                <FaCheck
+                  className="row-check"
+                  aria-label={t("device.selected")}
+                />
               )}
             </button>
           );
         })}
-        <button disabled={waitingToPair !== null} onClick={loadDevices}>
-          {t("common.refresh")}
-        </button>
       </div>
     </>
   );

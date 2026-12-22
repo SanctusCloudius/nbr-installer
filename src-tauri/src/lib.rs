@@ -22,7 +22,7 @@ use crate::{
     device::{
         DeviceInfoMutex, PairingCancelToken, cancel_pairing, list_devices, set_selected_device,
     },
-    game::{install_game_operation, latest_game},
+    game::{install_game_operation, installed_game, latest_game},
     pairing::{
         delete_stored_rppairing, export_pairing_cmd, has_stored_rppairing, installed_pairing_apps,
         place_pairing_cmd,
@@ -115,6 +115,7 @@ pub fn run() {
             list_devices,
             sideload_operation,
             latest_game,
+            installed_game,
             install_game_operation,
             set_selected_device,
             install_sidestore_operation,

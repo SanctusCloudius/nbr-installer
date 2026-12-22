@@ -3,15 +3,19 @@
 use std::{
     io::Write,
     path::{Path, PathBuf},
-    time::Duration,
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+use idevice::{
+    IdeviceService, installation_proxy::InstallationProxyClient, misagent::MisagentClient,
+};
 use reqwest::Url;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, Window};
+use tracing::warn;
 
 use crate::{
-    device::DeviceInfoMutex,
+    device::{DeviceInfoMutex, get_provider},
     error::AppError,
     operation::Operation,
     sideload::{SideloaderMutex, sideload},
@@ -21,6 +25,8 @@ use crate::{
 /// requires updating this page, not the installer.
 const GAME_PAGE: &str = "https://cdn.nbrevival.uk/client/beta/";
 const GAME_HOST: &str = "cdn.nbrevival.uk";
+/// Signing appends the Apple team, as in "com.reblazing.nbrc.ABCDE12345".
+const GAME_BUNDLE_ID: &str = "com.reblazing.nbrc";
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct GameBuild {
@@ -144,6 +150,117 @@ async fn download_game(url: &str, dest: &Path, op: &Operation<'_>) -> Result<(),
     Ok(())
 }
 
+/// The game as it is on the selected iPhone. Times are Unix milliseconds.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstalledGame {
+    pub version: Option<String>,
+    pub signed_at: Option<u64>,
+    pub expires_at: Option<u64>,
+}
+
+fn is_game_bundle(bundle_id: &str) -> bool {
+    bundle_id
+        .strip_prefix(GAME_BUNDLE_ID)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+}
+
+fn find_bytes(data: &[u8], needle: &[u8]) -> Option<usize> {
+    data.windows(needle.len()).position(|w| w == needle)
+}
+
+/// A provisioning profile is a signed container around a readable XML plist.
+fn profile_plist(profile: &[u8]) -> Option<plist::Dictionary> {
+    const END: &[u8] = b"</plist>";
+    let start = find_bytes(profile, b"<?xml")?;
+    let end = start + find_bytes(&profile[start..], END)? + END.len();
+    plist::Value::from_reader_xml(std::io::Cursor::new(&profile[start..end]))
+        .ok()?
+        .into_dictionary()
+}
+
+fn date_millis(profile: &plist::Dictionary, key: &str) -> Option<u64> {
+    let date = SystemTime::from(profile.get(key)?.as_date()?);
+    Some(date.duration_since(UNIX_EPOCH).ok()?.as_millis() as u64)
+}
+
+/// Returns when the profile that covers `bundle_id` was created and expires.
+/// Older profiles stay on the iPhone, so the one that expires last counts.
+fn find_profile_dates(profiles: &[Vec<u8>], bundle_id: &str) -> Option<(Option<u64>, u64)> {
+    profiles
+        .iter()
+        .filter_map(|bytes| {
+            let profile = profile_plist(bytes)?;
+            let app_id = profile
+                .get("Entitlements")?
+                .as_dictionary()?
+                .get("application-identifier")?
+                .as_string()?;
+            // "TEAM.bundle.id"
+            if app_id.split_once('.')?.1 != bundle_id {
+                return None;
+            }
+            Some((
+                date_millis(&profile, "CreationDate"),
+                date_millis(&profile, "ExpirationDate")?,
+            ))
+        })
+        .max_by_key(|(_, expires_at)| *expires_at)
+}
+
+#[tauri::command]
+pub async fn installed_game(
+    device_state: State<'_, DeviceInfoMutex>,
+) -> Result<Option<InstalledGame>, AppError> {
+    let device = {
+        let device_guard = device_state.lock().unwrap();
+        match &*device_guard {
+            Some(d) => d.info.clone(),
+            None => return Err(AppError::NoDeviceSelected),
+        }
+    };
+    let provider = get_provider(&device).await?;
+
+    let apps = InstallationProxyClient::connect(&provider)
+        .await
+        .map_err(|e| {
+            AppError::DeviceComsWithMessage(
+                "Failed to connect to installation proxy".into(),
+                e.to_string(),
+            )
+        })?
+        .get_apps(Some("User"), None)
+        .await
+        .map_err(|e| {
+            AppError::DeviceComsWithMessage("Failed to list installed apps".into(), e.to_string())
+        })?;
+    let Some((bundle_id, app)) = apps.iter().find(|(id, _)| is_game_bundle(id)) else {
+        return Ok(None);
+    };
+    let version = app
+        .as_dictionary()
+        .and_then(|info| info.get("CFBundleShortVersionString"))
+        .and_then(|version| version.as_string())
+        .map(str::to_string);
+
+    // The game is installed either way, so a failure here only hides the date.
+    let profiles = match MisagentClient::connect(&provider).await {
+        Ok(mut client) => client.copy_all().await,
+        Err(e) => Err(e),
+    }
+    .unwrap_or_else(|e| {
+        warn!("Failed to read provisioning profiles: {e}");
+        Vec::new()
+    });
+    let dates = find_profile_dates(&profiles, bundle_id);
+
+    Ok(Some(InstalledGame {
+        version,
+        signed_at: dates.and_then(|(signed_at, _)| signed_at),
+        expires_at: dates.map(|(_, expires_at)| expires_at),
+    }))
+}
+
 #[tauri::command]
 pub async fn latest_game() -> Result<GameBuild, AppError> {
     fetch_latest_game().await
@@ -210,6 +327,42 @@ mod tests {
     fn picks_the_highest_version_and_accepts_relative_links() {
         let html = r#"<a href="NBRC3.00.99.ipa">1</a><a href="NBRC3.00.204.ipa">2</a>"#;
         assert_eq!(find_latest_ipa(html).unwrap().version, "3.00.204");
+    }
+
+    fn profile(app_id: &str, created: &str, expires: &str) -> Vec<u8> {
+        let xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CreationDate</key><date>{created}</date>
+<key>Entitlements</key><dict><key>application-identifier</key><string>{app_id}</string></dict>
+<key>ExpirationDate</key><date>{expires}</date>
+</dict></plist>"#
+        );
+        // Signature bytes surround the plist in a real profile.
+        [&[0x30, 0x82, 0xff][..], xml.as_bytes(), &[0x00, 0xa0, 0xff][..]].concat()
+    }
+
+    #[test]
+    fn reads_the_latest_expiry_of_the_right_app() {
+        let id = "com.reblazing.nbrc.TEAM";
+        let app_id = format!("TEAM.{id}");
+        let profiles = vec![
+            vec![1, 2, 3],
+            profile(&app_id, "1970-01-01T00:00:01Z", "1970-01-01T00:00:08Z"),
+            profile(&app_id, "1970-01-01T00:00:02Z", "1970-01-01T00:00:09Z"),
+            profile("TEAM.other", "1970-01-01T00:00:03Z", "1970-01-01T00:01:00Z"),
+        ];
+        assert_eq!(find_profile_dates(&profiles, id), Some((Some(2000), 9000)));
+        assert_eq!(find_profile_dates(&profiles, "missing"), None);
+    }
+
+    #[test]
+    fn recognizes_the_signed_game() {
+        assert!(is_game_bundle("com.reblazing.nbrc"));
+        assert!(is_game_bundle("com.reblazing.nbrc.ABCDE12345"));
+        assert!(!is_game_bundle("com.reblazing.nbrcx"));
+        assert!(!is_game_bundle("com.other"));
     }
 
     #[test]

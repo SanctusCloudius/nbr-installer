@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import "./Modal.css";
 
 export const Modal = ({
@@ -34,9 +35,12 @@ export const Modal = ({
     };
   }, [isOpen, close]);
 
-  return (
+  if (!isOpen) return null;
+
+  // Rendered outside the panes, because a hidden pane would hide its dialogs.
+  return createPortal(
     <>
-      {isOpen && (
+      {
         <div
           className={`modal-container`}
           style={
@@ -61,7 +65,8 @@ export const Modal = ({
             <div className="modal-content">{children}</div>
           </div>
         </div>
-      )}
-    </>
+      }
+    </>,
+    document.body,
   );
 };
