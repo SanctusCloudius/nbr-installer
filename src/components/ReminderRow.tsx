@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useStore } from "../StoreContext";
+import { dateLocale } from "../i18next";
 import { useError } from "../ErrorContext";
 import { AppError } from "../errors";
 
@@ -25,7 +26,7 @@ export const ReminderRow = ({ expiresAt }: { expiresAt: number | null }) => {
   // The reminder runs without a window, so it cannot translate by itself.
   useEffect(() => {
     if (expiresAt === null) return;
-    const date = new Date(expiresAt).toLocaleString(i18n.language, {
+    const date = new Date(expiresAt).toLocaleString(dateLocale(i18n.language), {
       weekday: "long",
       day: "numeric",
       month: "long",

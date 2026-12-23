@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FaClock } from "react-icons/fa6";
 import { DeviceInfo } from "../Device";
 import { useStore } from "../StoreContext";
+import { dateLocale } from "../i18next";
 import { ReminderRow } from "../components/ReminderRow";
 
 type InstalledGame = {
@@ -125,7 +126,7 @@ export const Game = ({
   const details = [
     game?.signedAt &&
       t(free ? "nbr.signed_free" : "nbr.signed_paid", {
-        date: new Date(game.signedAt).toLocaleDateString(i18n.language, {
+        date: new Date(game.signedAt).toLocaleDateString(dateLocale(i18n.language), {
           day: "numeric",
           month: "long",
         }),

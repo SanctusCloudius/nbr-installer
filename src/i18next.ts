@@ -42,6 +42,9 @@ export const sortedLanguages = [...languages].sort((a, b) =>
   a[0].localeCompare(b[0]),
 );
 
+/** Dates reject our language codes with an underscore, like "cs_cz". */
+export const dateLocale = (language: string) => language.replace("_", "-");
+
 type TranslationResource = Record<string, unknown>;
 
 const localeModules = import.meta.glob<{ default: TranslationResource }>(
