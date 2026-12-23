@@ -321,7 +321,9 @@
     "install_step_install": "Signer et installer le jeu",
     "support_message": "Si le problème persiste, copiez l'erreur ci-dessous et envoyez-la sur le Discord de Naruto Blazing Revival.",
     "anisette_auto": "Si ce serveur ne marche pas, l'app essaie les autres toute seule. Un serveur personnalisé n'est jamais remplacé.",
-    "anisette_changed": "Le serveur Anisette choisi ne marchait pas. L'app utilise maintenant {{server}}."
+    "anisette_changed": "Le serveur Anisette choisi ne marchait pas. L'app utilise maintenant {{server}}.",
+    "discord": "Discord NBRevival",
+    "open_discord_failed": "Impossible d'ouvrir le Discord"
   },
   "update": {
     "new_version_available": "Une nouvelle version est disponible : {{version}}. Voulez-vous mettre à jour ?",

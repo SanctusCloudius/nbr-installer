@@ -30,6 +30,7 @@ import {
   FaChevronRight,
   FaCircleUser,
   FaCubes,
+  FaDiscord,
   FaGamepad,
   FaGear,
   FaRotateRight,
@@ -38,6 +39,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { usePlatform } from "./PlatformContext";
 import { AppError } from "./errors";
+
+const DISCORD_URL = "https://discord.com/invite/nbrevival";
 
 type Pane = "account" | "game" | "apps" | "tools" | "settings";
 
@@ -327,6 +330,18 @@ function App() {
             {paneTitles[id]}
           </button>
         ))}
+        <button
+          className="nav-item nav-discord"
+          onClick={() =>
+            openUrl(DISCORD_URL).catch((error) => {
+              console.error("Failed to open the Discord link", error);
+              toast.error(t("nbr.open_discord_failed"));
+            })
+          }
+        >
+          <FaDiscord className="nav-icon" aria-hidden="true" />
+          {t("nbr.discord")}
+        </button>
         <div className="sidebar-footer">
           NBR Installer {version}
           <br />
