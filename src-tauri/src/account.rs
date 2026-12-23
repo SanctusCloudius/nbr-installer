@@ -1,5 +1,6 @@
 use futures::FutureExt;
 use isideload::{
+    SideloadError,
     anisette::{
         AnisetteClientInfo,
         remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
@@ -15,7 +16,10 @@ use isideload::{
         builder::{ExtensionsBehavior, ExtensionsBehaviorSelection, MaxCertsBehavior},
         sideloader::Sideloader,
     },
-    util::callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallbackBox},
+    util::{
+        callbacks::{ExtensionsBehaviorCallbackBox, MaxCertsCallbackBox},
+        storage::SideloadingStorage,
+    },
 };
 use keyring::Entry;
 use rootcause::prelude::*;
@@ -32,6 +36,7 @@ use crate::{
     sideload::{SideloaderGuard, SideloaderMutex},
 };
 
+/// Signs in and returns the Anisette server that worked, tried in the given order.
 #[tauri::command]
 pub async fn login_new(
     handle: AppHandle,
@@ -39,10 +44,10 @@ pub async fn login_new(
     sideloader_state: State<'_, SideloaderMutex>,
     email: String,
     password: String,
-    anisette_server: String,
+    anisette_servers: Vec<String>,
     save_credentials: bool,
-) -> Result<(), AppError> {
-    let account = login(&handle, window, &email, &password, anisette_server).await?;
+) -> Result<String, AppError> {
+    let (account, server) = login(&handle, window, &email, &password, anisette_servers).await?;
     let mut sideloader_guard = sideloader_state.lock().unwrap();
     *sideloader_guard = Some(account);
 
@@ -73,7 +78,7 @@ pub async fn login_new(
         }
         store.set("ids", Value::Array(existing_ids));
     }
-    Ok(())
+    Ok(server)
 }
 
 #[tauri::command]
@@ -81,9 +86,9 @@ pub async fn login_stored(
     handle: AppHandle,
     window: Window,
     email: String,
-    anisette_server: String,
+    anisette_servers: Vec<String>,
     sideloader_state: State<'_, SideloaderMutex>,
-) -> Result<(), AppError> {
+) -> Result<String, AppError> {
     let pass_entry = Entry::new("iloader", &email).map_err(|e| {
         AppError::KeyringWithMessage(
             "Failed to create keyring entry for credentials".to_string(),
@@ -93,11 +98,11 @@ pub async fn login_stored(
     let password = pass_entry.get_password().map_err(|e| {
         AppError::KeyringWithMessage("Failed to get credentials".to_string(), e.to_string())
     })?;
-    let account = login(&handle, window, &email, &password, anisette_server).await?;
+    let (account, server) = login(&handle, window, &email, &password, anisette_servers).await?;
     let mut sideloader_guard = sideloader_state.lock().unwrap();
     *sideloader_guard = Some(account);
 
-    Ok(())
+    Ok(server)
 }
 
 #[tauri::command]
@@ -182,13 +187,96 @@ impl From<TwoFactorReply> for TwoFactorCallbackResponse {
     }
 }
 
-async fn login(
+/// Apple's "environment mismatch" error: it refuses the machine that the Anisette
+/// server describes, before it looks at the password.
+const ENVIRONMENT_MISMATCH: i64 = -29004;
+/// Apple may lock an account after many refused attempts.
+const MAX_REFUSED_ATTEMPTS: u32 = 3;
+const ANISETTE_CHECK_TIMEOUT: Duration = Duration::from_secs(8);
+
+fn anisette_url(server: &str) -> String {
+    if server.starts_with("http") {
+        server.to_string()
+    } else {
+        format!("https://{server}")
+    }
+}
+
+async fn anisette_server_answers(url: &str) -> bool {
+    let Ok(client) = reqwest::Client::builder()
+        .timeout(ANISETTE_CHECK_TIMEOUT)
+        .build()
+    else {
+        return false;
+    };
+    client
+        .get(format!("{url}/v3/client_info"))
+        .send()
+        .await
+        .is_ok_and(|response| response.status().is_success())
+}
+
+fn is_environment_mismatch(report: &Report) -> bool {
+    report.iter_reports().any(|cause| {
+        matches!(
+            cause.downcast_current_context::<SideloadError>(),
+            Some(SideloadError::AuthWithMessage(ENVIRONMENT_MISMATCH, _))
+        )
+    })
+}
+
+/// Tries the servers in order until one works, and returns it with the account.
+/// Any error that another server cannot fix, like a wrong password, stops there.
+async fn sign_in(
     app: &AppHandle,
-    window: Window,
+    window: &Window,
     email: &str,
     password: &str,
-    anisette_server: String,
-) -> Result<Sideloader<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>, AppError> {
+    servers: Vec<String>,
+) -> Result<(AppleAccount, String), AppError> {
+    let mut last_error = AppError::Anisette("No Anisette server is set".into());
+    let mut refused = 0;
+
+    for server in servers {
+        let url = anisette_url(&server);
+        if !anisette_server_answers(&url).await {
+            warn!("Anisette server {server} does not answer");
+            last_error = AppError::Anisette(format!("Anisette server {server} does not answer"));
+            continue;
+        }
+
+        let storage = create_sideloading_storage(app)?;
+        let report = match sign_in_with(window, email, password, &url, storage).await {
+            Ok(account) => return Ok((account, server)),
+            Err(report) => report,
+        };
+
+        let mismatch = is_environment_mismatch(&report);
+        last_error = AppError::from(report);
+        if !mismatch && !matches!(last_error, AppError::Anisette(_)) {
+            break;
+        }
+        warn!("Sign-in failed with Anisette server {server}: {last_error}");
+        if mismatch {
+            refused += 1;
+            if refused == MAX_REFUSED_ATTEMPTS {
+                break;
+            }
+            // Apple remembers the refused machine, so the next server needs a new one.
+            create_sideloading_storage(app)?.delete(ANISETTE_STATE_KEY)?;
+        }
+    }
+
+    Err(last_error)
+}
+
+async fn sign_in_with(
+    window: &Window,
+    email: &str,
+    password: &str,
+    anisette_url: &str,
+    storage: Box<dyn SideloadingStorage>,
+) -> Result<AppleAccount, Report> {
     let tfa_closure = {
         let window_clone = window.clone();
         move |params: TwoFactorCallbackParams| {
@@ -225,17 +313,11 @@ async fn login(
         }
     };
 
-    let anisette_url = if !anisette_server.starts_with("http") {
-        format!("https://{}", anisette_server)
-    } else {
-        anisette_server
-    };
-
-    let mut account = AppleAccount::builder(&email.to_lowercase())
+    AppleAccount::builder(&email.to_lowercase())
         .anisette_provider(
             RemoteV3AnisetteProvider::default_provider()?
                 .set_serial_number("0".to_string())
-                .set_storage(create_sideloading_storage(app)?)
+                .set_storage(storage)
                 // just temporary while waiting for the anisette servers to start reporting this
                 .set_client_info_override(Some(AnisetteClientInfo {
                     client_info:
@@ -243,10 +325,26 @@ async fn login(
                             .to_string(),
                     user_agent: "akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0".to_string(),
                 }))
-                .set_url(&anisette_url),
+                .set_url(anisette_url),
         )
         .login(password, Box::new(tfa_closure))
-        .await?;
+        .await
+}
+
+async fn login(
+    app: &AppHandle,
+    window: Window,
+    email: &str,
+    password: &str,
+    anisette_servers: Vec<String>,
+) -> Result<
+    (
+        Sideloader<MaxCertsCallbackBox, ExtensionsBehaviorCallbackBox>,
+        String,
+    ),
+    AppError,
+> {
+    let (mut account, server) = sign_in(app, &window, email, password, anisette_servers).await?;
 
     debug!("Logged in");
 
@@ -296,7 +394,7 @@ async fn login(
 
     debug!("Built sideloader");
 
-    Ok(sideloader)
+    Ok((sideloader, server))
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -384,6 +482,21 @@ mod tests {
 
     fn parse(json: &str) -> TwoFactorCallbackResponse {
         serde_json::from_str::<TwoFactorReply>(json).unwrap().into()
+    }
+
+    #[test]
+    fn recognizes_the_environment_mismatch() {
+        let error = |code| report!(SideloadError::AuthWithMessage(code, "refused".into()));
+        let mismatch: Report = error(ENVIRONMENT_MISMATCH).context("Failed to log in").into();
+        let wrong_password: Report = error(-20101).context("Failed to log in").into();
+        assert!(is_environment_mismatch(&mismatch));
+        assert!(!is_environment_mismatch(&wrong_password));
+    }
+
+    #[test]
+    fn completes_server_addresses() {
+        assert_eq!(anisette_url("ani.example"), "https://ani.example");
+        assert_eq!(anisette_url("http://localhost:1"), "http://localhost:1");
     }
 
     #[test]

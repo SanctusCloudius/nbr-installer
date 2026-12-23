@@ -13,6 +13,7 @@ import { Trans, useTranslation } from "react-i18next";
 import i18n, { sortedLanguages } from "../i18next";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { DeviceInfo } from "../Device";
+import { ANISETTE_SERVERS, useAnisetteServer } from "../anisette";
 
 type SettingsProps = {
   ensureSelectedDevice: () => boolean;
@@ -22,30 +23,6 @@ type SettingsProps = {
   checkKeyring: () => Promise<void>;
 };
 
-// TODO: Fetch anisette list from server
-// Old android servers
-// let anisetteServers = [
-//   ["ani.sidestore.io", "SideStore (.io)"],
-//   ["ani.stikstore.app", "StikStore"],
-//   ["ani.sidestore.app", "SideStore (.app)"],
-//   ["ani.sidestore.zip", "SideStore (.zip)"],
-//   ["ani.846969.xyz", "SideStore (.xyz)"],
-//   ["ani.neoarz.xyz", "neoarz"],
-//   ["ani.xu30.top", "SteX"],
-//   ["anisette.wedotstud.io", "WE. Studio"],
-// ];
-// new mac/windows servers
-let anisetteServers = [
-  ["mac-ani.jkcoxson.com", "Jkcoxson"],
-  ["ani.iloader.app", "iloader"],
-  ["new.ani.sidestore.io", "SideStore (.io)"],
-  ["ani3.stikstore.app", "StikStore"],
-  ["ani2.iloader.app", "iloader (secondary)"], // fun fact: this is running on a dell optiplex sitting in my room
-  // works ~50% of the time, and doesn't work with SMS 2FA
-  // ["ani.jkcoxson.com", "Jkcoxson (Windows)"],
-  // ["ani2.stikstore.app", "StikStore (Windows)"],
-];
-
 export const Settings = ({
   ensureSelectedDevice,
   setSelectedDevice,
@@ -54,10 +31,7 @@ export const Settings = ({
   checkKeyring,
 }: SettingsProps) => {
   const { t } = useTranslation();
-  const [anisetteServer, setAnisetteServer] = useStore<string>(
-    "anisetteServer3-1",
-    "mac-ani.jkcoxson.com",
-  );
+  const [anisetteServer, setAnisetteServer] = useAnisetteServer();
 
   const [overrideKeyring, setOverrideKeyring] = useStore<boolean>(
     "overrideKeyring",
@@ -73,7 +47,7 @@ export const Settings = ({
   const { err } = useError();
   const { confirm } = useDialog();
 
-  const anisetteOptions = anisetteServers.map(([value, label]) => ({
+  const anisetteOptions = ANISETTE_SERVERS.map(([value, label]) => ({
     value,
     label,
   }));
@@ -137,6 +111,9 @@ export const Settings = ({
           customToggleLabel={t("settings.use_custom_anisette")}
           presetToggleLabel={t("settings.back_preset_servers")}
         />
+        <p className="settings-hint" style={{ margin: 0 }}>
+          {t("nbr.anisette_auto")}
+        </p>
         <div>
           <Dropdown
             label={t("app.language")}

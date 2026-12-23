@@ -1,0 +1,41 @@
+.guide {
+  max-width: 560px;
+}
+
+.guide h2 {
+  margin: 0 32px 4px 0;
+}
+
+.guide h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 4px;
+  color: var(--text-title);
+}
+
+.guide-number {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-primary);
+  color: var(--wood-darkest);
+  font-size: 13px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.guide p {
+  margin: 0;
+}
+
+.guide ol {
+  margin: 8px 0 0;
+  padding-left: 34px;
+}
+
+.guide li {
+  margin-bottom: 6px;
+  line-height: 1.45;
+}

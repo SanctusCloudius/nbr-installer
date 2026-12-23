@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { FaClock } from "react-icons/fa6";
 import { DeviceInfo } from "../Device";
 import { useStore } from "../StoreContext";
+import { ReminderRow } from "../components/ReminderRow";
 
 type InstalledGame = {
   version: string | null;
@@ -21,6 +22,12 @@ const DAY = 24 * 60 * 60 * 1000;
 const daysUntil = (time: number, now: number) => {
   const midnight = (value: number) => new Date(value).setHours(0, 0, 0, 0);
   return Math.round((midnight(time) - midnight(now)) / DAY);
+};
+
+/** The file name says "3.00.204" where the installed app says "3.0.204". */
+const sameVersion = (a: string, b: string) => {
+  const normalize = (version: string) => version.split(".").map(Number).join();
+  return normalize(a) === normalize(b);
 };
 
 export const Game = ({
@@ -127,7 +134,9 @@ export const Game = ({
   ].filter(Boolean);
 
   const outdated =
-    !!game?.version && !!latestVersion && game.version !== latestVersion;
+    !!game?.version &&
+    !!latestVersion &&
+    !sameVersion(game.version, latestVersion);
 
   const gameDetail = () => {
     if (game?.version) {
@@ -160,6 +169,7 @@ export const Game = ({
           </button>
         </div>
       )}
+      {game && <ReminderRow expiresAt={expiresAt} />}
       <div className="group">
         <div className="row">
           <img src="/nbr-logo.png" alt="" className="row-logo" />

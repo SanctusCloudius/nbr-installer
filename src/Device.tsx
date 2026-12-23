@@ -1,11 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { toast } from "sonner";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { FaCheck, FaMobileScreen } from "react-icons/fa6";
 import { Modal } from "./components/Modal";
 import { useError } from "./ErrorContext";
 import { AppError } from "./errors";
+import { ExternalLink } from "./components/ExternalLink";
+import { usePlatform } from "./PlatformContext";
+
+/** Null on systems that need no Apple driver. */
+type Diagnostics = {
+  service: "missing" | "stopped" | "running";
+  connected: boolean;
+  phoneSeen: boolean;
+} | null;
+
+const APPLE_DEVICES_APP = "https://apps.microsoft.com/detail/9np83lwlpz9k";
+
+const problem = ({ service, connected, phoneSeen }: NonNullable<Diagnostics>) => {
+  if (connected) return phoneSeen ? "not_trusted" : "not_seen";
+  if (service === "missing") return "no_driver";
+  return service === "stopped" ? "service_stopped" : "service_stuck";
+};
 
 export type DeviceInfo = {
   name: string;
@@ -34,6 +51,17 @@ export const Device = ({
   const pairingModalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { err } = useError();
+  const { platform } = usePlatform();
+  const [diagnostics, setDiagnostics] = useState<Diagnostics>(null);
+
+  const diagnose = useCallback(async () => {
+    try {
+      setDiagnostics(await invoke<Diagnostics>("device_diagnostics"));
+    } catch (e) {
+      console.error("Unable to check the Apple drivers:", e);
+      setDiagnostics(null);
+    }
+  }, []);
 
   const clearPairingModalTimer = useCallback(() => {
     if (pairingModalTimer.current) {
@@ -109,6 +137,11 @@ export const Device = ({
         }
 
         setDevices(devices);
+        if (devices.length === 0) {
+          await diagnose();
+        } else {
+          setDiagnostics(null);
+        }
         if (selectedDevice) {
           const stillAvailable = devices.find(
             (d) => d.id === selectedDevice.id,
@@ -138,6 +171,7 @@ export const Device = ({
         resolve(devices.length);
       } catch (e) {
         setDevices([]);
+        await diagnose();
         selectDevice(null);
         listingDevices.current = false;
         reject(e);
@@ -152,9 +186,13 @@ export const Device = ({
         }
         return count > 1 ? t("device.found_devices") : t("device.found_device");
       },
-      error: (e) => err(t("device.unable_load_devices_prefix"), e),
+      error: (e) =>
+        // On Windows, the device list explains this one.
+        platform === "windows" && e.type === "usbmuxd"
+          ? t("device.no_devices_found")
+          : err(t("device.unable_load_devices_prefix"), e),
     });
-  }, [setDevices, selectDevice, t]);
+  }, [setDevices, selectDevice, diagnose, platform, t]);
   useEffect(() => {
     loadDevices();
   }, [loadDevices]);
@@ -203,7 +241,18 @@ export const Device = ({
             <FaMobileScreen className="row-icon muted" aria-hidden="true" />
             <div className="row-text">
               <span>{t("device.no_devices_found_period")}</span>
-              <span className="row-detail">{t("nbr.connect_hint")}</span>
+              <span className="row-detail">
+                {diagnostics ? (
+                  <Trans
+                    i18nKey={`diagnostics.${problem(diagnostics)}`}
+                    components={{
+                      store: <ExternalLink url={APPLE_DEVICES_APP} />,
+                    }}
+                  />
+                ) : (
+                  t("nbr.connect_hint")
+                )}
+              </span>
             </div>
           </div>
         )}

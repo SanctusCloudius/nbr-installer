@@ -11,15 +11,17 @@ import { toast } from "sonner";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useTranslation } from "react-i18next";
 import { ErrorVariant, getErrorSuggestions, parseLinkToken } from "../errors";
-import { useStore } from "../StoreContext";
+import { useAnisetteServer } from "../anisette";
 import { usePlatform } from "../PlatformContext";
 
 export default ({
   operationState,
   closeMenu,
+  openGuide,
 }: {
   operationState: OperationState;
   closeMenu: () => void;
+  openGuide: () => void;
 }) => {
   const { t } = useTranslation();
   const operation = operationState.current;
@@ -31,10 +33,7 @@ export default ({
     operationState.completed.length == operation.steps.length;
 
   const [moreDetailsOpen, setMoreDetailsOpen] = useState(false);
-  const [anisetteServer] = useStore<string>(
-    "anisetteServer3-1",
-    "mac-ani.jkcoxson.com",
-  );
+  const [anisetteServer] = useAnisetteServer();
   const { platform } = usePlatform();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [underage, setUnderage] = useState<boolean>(false);
@@ -230,6 +229,15 @@ export default ({
             {t("operation.copy_error_clipboard")}
           </button>
         </div>
+      )}
+      {done && !opFailed && operation.id === "install_game" && (
+        <button
+          style={{ width: "100%", marginBottom: 8 }}
+          className="action-button primary"
+          onClick={openGuide}
+        >
+          {t("guide.open")}
+        </button>
       )}
       {done && (
         <button style={{ width: "100%" }} onClick={closeMenu}>

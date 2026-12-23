@@ -5,7 +5,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { load } from "@tauri-apps/plugin-store";
 import { Modal } from "./components/Modal";
 import { toast } from "sonner";
-import { useStore } from "./StoreContext";
+import { anisetteCandidates, useAnisetteServer } from "./anisette";
 import { useError } from "./ErrorContext";
 import { Certificate } from "./pages/Certificates";
 import { useTranslation } from "react-i18next";
@@ -45,10 +45,7 @@ export const AppleID = ({
   const [tfaParams, setTfaParams] = useState<TwoFactorParams | null>(null);
   const [tfaCode, setTfaCode] = useState<string>("");
   const [addAccountOpen, setAddAccountOpen] = useState<boolean>(false);
-  const [anisetteServer] = useStore<string>(
-    "anisetteServer3-1",
-    "mac-ani.jkcoxson.com",
-  );
+  const [anisetteServer, setAnisetteServer] = useAnisetteServer();
   const [certs, setCerts] = useState<Certificate[] | null>(null);
   const [selectedSerials, setSelectedSerials] = useState<string[]>([]);
   const [chooseCertsOpen, setChooseCertsOpen] = useState<boolean>(false);
@@ -106,6 +103,20 @@ export const AppleID = ({
     await emit("2fa-reply", reply);
     setTfaParams(null);
     setTfaCode("");
+  };
+
+  const signIn = async (
+    command: "login_new" | "login_stored",
+    params: { [key: string]: unknown },
+  ) => {
+    const server = await invoke<string>(command, {
+      ...params,
+      anisetteServers: anisetteCandidates(anisetteServer),
+    });
+    if (server !== anisetteServer) {
+      setAnisetteServer(server);
+      toast.info(t("nbr.anisette_changed", { server }));
+    }
   };
 
   const selectedNumber = tfaParams?.numbers.find(
@@ -177,10 +188,7 @@ export const AppleID = ({
                         className="action-button primary"
                         onClick={() => {
                           let promise = async () => {
-                            await invoke("login_stored", {
-                              email: id,
-                              anisetteServer,
-                            });
+                            await signIn("login_stored", { email: id });
                             setForceUpdateIds((v) => v + 1);
                           };
                           toast.promise(promise, {
@@ -243,11 +251,10 @@ export const AppleID = ({
                 //   return;
                 // }
                 let promise = async () => {
-                  await invoke("login_new", {
+                  await signIn("login_new", {
                     email: emailInput,
                     password: passwordInput,
                     saveCredentials: saveCredentials,
-                    anisetteServer,
                   });
                   setForceUpdateIds((v) => v + 1);
                 };

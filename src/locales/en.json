@@ -251,8 +251,12 @@
         "Ensure your device is properly connected to your computer.",
         "Unplug and reconnect the device. If the issue persists, try a different USB port and cable."
       ],
-      "not_logged_in": ["Sign in to your Apple ID first."],
-      "no_device_selected": ["Select a device before continuing."],
+      "not_logged_in": [
+        "Sign in to your Apple ID first."
+      ],
+      "no_device_selected": [
+        "Select a device before continuing."
+      ],
       "anisette": [
         "Ensure your computer is connected to the internet.",
         "Change your anisette server. Try several different servers.",
@@ -313,15 +317,70 @@
     "based_on": "Based on iloader",
     "install_title": "Installing Naruto Blazing Revival",
     "install_success_title": "Game installed!",
-    "install_success_message": "If iOS blocks the game: enable Developer Mode in Settings > Privacy & Security, then trust your Apple ID in Settings > General > VPN & Device Management.",
+    "install_success_message": "If iOS blocks the game, follow the first launch steps.",
     "install_step_download": "Download the game",
     "install_step_install": "Sign & install the game",
-    "support_message": "If the issue persists, copy the error below and send it to the Naruto Blazing Revival Discord."
+    "support_message": "If the issue persists, copy the error below and send it to the Naruto Blazing Revival Discord.",
+    "anisette_auto": "If this server does not work, the app tries the others by itself. A custom server is never replaced.",
+    "anisette_changed": "The chosen Anisette server did not work. The app now uses {{server}}."
   },
   "update": {
     "new_version_available": "A new version is available: {{version}}. Do you want to update?",
     "updating": "Updating...",
     "downloaded_restarting": "Update downloaded! Restarting app...",
     "failed_download": "Failed to download update: {{error}}"
+  },
+  "reminder": {
+    "label": "Remind me before it expires",
+    "hint": "A notification appears 2 days before, the day before and when it expires, even with the app closed. For this, the app starts in the background with the computer.",
+    "soon_title": "Naruto Blazing Revival expires soon",
+    "soon_body": "The game will open until {{date}}. Connect the iPhone and extend it in NBR Installer.",
+    "expired_title": "Naruto Blazing Revival has expired",
+    "expired_body": "Do not delete the game. Connect the iPhone and extend it in NBR Installer.",
+    "move_app": "Move NBR Installer to the Applications folder first, then open it again.",
+    "failed": "Unable to change the reminder"
+  },
+  "diagnostics": {
+    "no_driver": "The Apple software that lets Windows see the iPhone is missing or closed. Install <store>Apple Devices</store>, open it with the iPhone connected, then refresh.",
+    "service_stopped": "The Apple service of Windows is stopped. Restart the computer, then refresh. If it stops again, reinstall iTunes.",
+    "service_stuck": "The Apple service of Windows does not respond. Restart the computer, then refresh.",
+    "not_seen": "The Apple software works, but Windows does not see an iPhone. Unlock it and try another USB port or cable: some cables only charge.",
+    "not_trusted": "Windows sees the iPhone, but it cannot be used yet. Unlock it, tap “Trust”, then unplug it and plug it back in."
+  },
+  "guide": {
+    "open": "See the first launch steps",
+    "title": "First launch of the game",
+    "hint": "Developer Mode, trust and renewal with AltStore",
+    "developer_mode": {
+      "title": "Turn on Developer Mode",
+      "why": "Required by iOS 16 and later for apps installed outside the App Store.",
+      "steps": [
+        "On the iPhone, open Settings > Privacy & Security > Developer Mode. The option appears once the game is installed.",
+        "Turn it on, then restart the iPhone.",
+        "After the restart, unlock the iPhone and confirm."
+      ]
+    },
+    "trust": {
+      "title": "Trust your Apple ID",
+      "why": "Needed once, if iOS shows “Untrusted Developer”.",
+      "steps": [
+        "Check that the iPhone is connected to the internet.",
+        "Open Settings > General > VPN & Device Management.",
+        "Tap your Apple ID, then Trust.",
+        "Open Naruto Blazing Revival."
+      ]
+    },
+    "altstore": {
+      "title": "Renew without a cable with AltStore (optional)",
+      "why": "AltStore can renew the game over Wi-Fi while this computer is on. Without AltStore, just extend the game here every 7 days.",
+      "steps": [
+        "Install AltServer on this computer and AltStore on the iPhone with the <altstore>official guide</altstore>. Use the same Apple ID as here.",
+        "On the iPhone, download the IPA file from the <game>game page</game>.",
+        "In AltStore, open My Apps, tap + and choose that file.",
+        "Do not delete the game already installed before checking that your game account opens in the AltStore version.",
+        "Keep AltServer open and the iPhone on the same Wi-Fi. AltStore tries to renew the game by itself; the Refresh All button does it right away.",
+        "A free Apple ID is limited to 3 apps installed this way, including AltStore."
+      ]
+    }
   }
 }

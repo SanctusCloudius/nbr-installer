@@ -25,6 +25,7 @@ import { Pairing } from "./pages/Pairing";
 import { getVersion } from "@tauri-apps/api/app";
 import { checkForUpdates } from "./update";
 import { Game } from "./pages/Game";
+import { Guide } from "./pages/Guide";
 import {
   FaChevronRight,
   FaCircleUser,
@@ -49,7 +50,7 @@ function App() {
   const [loggedInAs, setLoggedInAs] = useState<string | null>(null);
   const [selectedDevice, setSelectedDevice] = useState<DeviceInfo | null>(null);
   const [openModal, setOpenModal] = useState<
-    null | "certificates" | "appids" | "pairing"
+    null | "certificates" | "appids" | "pairing" | "guide"
   >(null);
   const [version, setVersion] = useState<string>("");
   const [gameVersion, setGameVersion] = useState<string | null>(null);
@@ -410,6 +411,18 @@ function App() {
           </section>
           <section className="pane" hidden={pane !== "tools"}>
             <div className="group">
+              <button
+                className="row row-button"
+                onClick={() => setOpenModal("guide")}
+              >
+                <div className="row-text">
+                  <span>{t("guide.title")}</span>
+                  <span className="row-detail">{t("guide.hint")}</span>
+                </div>
+                <FaChevronRight className="row-chevron" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="group">
               {tools.map(({ label, shortcut, open }) => (
                 <button className="row row-button" key={label} onClick={open}>
                   <div className="row-text">
@@ -438,6 +451,10 @@ function App() {
         <OperationView
           operationState={operationState}
           closeMenu={() => setOperationState(null)}
+          openGuide={() => {
+            setOperationState(null);
+            setOpenModal("guide");
+          }}
         />
       )}
       <Modal
@@ -451,6 +468,9 @@ function App() {
       </Modal>
       <Modal isOpen={openModal === "pairing"} close={() => setOpenModal(null)}>
         <Pairing />
+      </Modal>
+      <Modal isOpen={openModal === "guide"} close={() => setOpenModal(null)}>
+        <Guide />
       </Modal>
     </main>
   );
