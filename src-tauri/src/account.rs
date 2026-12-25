@@ -1,6 +1,5 @@
 use futures::FutureExt;
 use isideload::{
-    SideloadError,
     anisette::{
         AnisetteClientInfo,
         remote_v3::{ANISETTE_STATE_KEY, RemoteV3AnisetteProvider},
@@ -187,11 +186,10 @@ impl From<TwoFactorReply> for TwoFactorCallbackResponse {
     }
 }
 
-/// Apple's "environment mismatch" error: it refuses the machine that the Anisette
-/// server describes, before it looks at the password.
-const ENVIRONMENT_MISMATCH: i64 = -29004;
-/// Apple may lock an account after many refused attempts.
-const MAX_REFUSED_ATTEMPTS: u32 = 3;
+/// Apple refuses some new machines at random, so several tries are worth it, but
+/// not so many that they could look like an attack on the account.
+const MAX_REFUSED_ATTEMPTS: u32 = 5;
+const REFUSED_RETRY_DELAY: Duration = Duration::from_secs(2);
 const ANISETTE_CHECK_TIMEOUT: Duration = Duration::from_secs(8);
 
 fn anisette_url(server: &str) -> String {
@@ -216,13 +214,12 @@ async fn anisette_server_answers(url: &str) -> bool {
         .is_ok_and(|response| response.status().is_success())
 }
 
-fn is_environment_mismatch(report: &Report) -> bool {
-    report.iter_reports().any(|cause| {
-        matches!(
-            cause.downcast_current_context::<SideloadError>(),
-            Some(SideloadError::AuthWithMessage(ENVIRONMENT_MISMATCH, _))
-        )
-    })
+/// Every server gets a second try after a refusal, with a new machine: the one that
+/// was refused may be the only problem.
+fn sign_in_order(servers: Vec<String>) -> impl Iterator<Item = String> {
+    servers
+        .into_iter()
+        .flat_map(|server| [server.clone(), server])
 }
 
 /// Tries the servers in order until one works, and returns it with the account.
@@ -235,35 +232,49 @@ async fn sign_in(
     servers: Vec<String>,
 ) -> Result<(AppleAccount, String), AppError> {
     let mut last_error = AppError::Anisette("No Anisette server is set".into());
+    let mut failed_server = None;
     let mut refused = 0;
 
-    for server in servers {
+    for server in sign_in_order(servers) {
+        if failed_server.as_ref() == Some(&server) {
+            continue;
+        }
         let url = anisette_url(&server);
         if !anisette_server_answers(&url).await {
             warn!("Anisette server {server} does not answer");
-            last_error = AppError::Anisette(format!("Anisette server {server} does not answer"));
+            // Keep a refusal by Apple: it says more than a server that is down.
+            if refused == 0 {
+                last_error = AppError::Anisette(format!("Anisette server {server} does not answer"));
+            }
+            failed_server = Some(server);
             continue;
         }
 
         let storage = create_sideloading_storage(app)?;
-        let report = match sign_in_with(window, email, password, &url, storage).await {
+        let error = match sign_in_with(window, email, password, &url, storage).await {
             Ok(account) => return Ok((account, server)),
-            Err(report) => report,
+            Err(report) => AppError::from(report),
         };
+        warn!("Sign-in failed with Anisette server {server}: {error}");
 
-        let mismatch = is_environment_mismatch(&report);
-        last_error = AppError::from(report);
-        if !mismatch && !matches!(last_error, AppError::Anisette(_)) {
-            break;
-        }
-        warn!("Sign-in failed with Anisette server {server}: {last_error}");
-        if mismatch {
-            refused += 1;
-            if refused == MAX_REFUSED_ATTEMPTS {
-                break;
+        match error {
+            AppError::EnvironmentMismatch(_) => {
+                last_error = error;
+                refused += 1;
+                // Always forget the refused machine, or the next sign-in reuses it.
+                create_sideloading_storage(app)?.delete(ANISETTE_STATE_KEY)?;
+                if refused == MAX_REFUSED_ATTEMPTS {
+                    break;
+                }
+                tokio::time::sleep(REFUSED_RETRY_DELAY).await;
             }
-            // Apple remembers the refused machine, so the next server needs a new one.
-            create_sideloading_storage(app)?.delete(ANISETTE_STATE_KEY)?;
+            AppError::Anisette(_) => {
+                if refused == 0 {
+                    last_error = error;
+                }
+                failed_server = Some(server);
+            }
+            _ => return Err(error),
         }
     }
 
@@ -479,6 +490,8 @@ pub async fn delete_app_id(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::ENVIRONMENT_MISMATCH;
+    use isideload::SideloadError;
 
     fn parse(json: &str) -> TwoFactorCallbackResponse {
         serde_json::from_str::<TwoFactorReply>(json).unwrap().into()
@@ -486,11 +499,23 @@ mod tests {
 
     #[test]
     fn recognizes_the_environment_mismatch() {
-        let error = |code| report!(SideloadError::AuthWithMessage(code, "refused".into()));
-        let mismatch: Report = error(ENVIRONMENT_MISMATCH).context("Failed to log in").into();
-        let wrong_password: Report = error(-20101).context("Failed to log in").into();
-        assert!(is_environment_mismatch(&mismatch));
-        assert!(!is_environment_mismatch(&wrong_password));
+        let error = |code| -> AppError {
+            let report: Report = report!(SideloadError::AuthWithMessage(code, "refused".into()))
+                .context("Failed to log in")
+                .into();
+            report.into()
+        };
+        assert!(matches!(
+            error(ENVIRONMENT_MISMATCH),
+            AppError::EnvironmentMismatch(_)
+        ));
+        assert!(matches!(error(-20101), AppError::Auth(_)));
+    }
+
+    #[test]
+    fn tries_each_server_twice_in_a_row() {
+        let order: Vec<_> = sign_in_order(vec!["a".into(), "b".into()]).collect();
+        assert_eq!(order, ["a", "a", "b", "b"]);
     }
 
     #[test]

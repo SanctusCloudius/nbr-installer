@@ -4,6 +4,10 @@ use rootcause::Report;
 use serde::Serialize;
 use serde::ser::{SerializeStruct, Serializer};
 
+/// Apple refuses the machine that the Anisette server describes, before it looks
+/// at the password.
+pub const ENVIRONMENT_MISMATCH: i64 = -29004;
+
 #[derive(Debug, thiserror::Error, Clone, strum::AsRefStr)]
 #[strum(serialize_all = "snake_case")]
 pub enum AppError {
@@ -21,6 +25,8 @@ pub enum AppError {
     Developer(String),
     #[error("{0}")]
     Auth(String),
+    #[error("{0}")]
+    EnvironmentMismatch(String),
     #[error("{0}")]
     Download(String),
     #[error("{0}: {1}")]
@@ -79,6 +85,9 @@ impl From<Report> for AppError {
             if let Some(err) = cause.downcast_current_context::<SideloadError>() {
                 match err {
                     &SideloadError::AuthWithMessage(code, _) => match code {
+                        ENVIRONMENT_MISMATCH => {
+                            return AppError::EnvironmentMismatch(report_str);
+                        }
                         -20209 => return AppError::AccountLocked(report_str),
                         _ => {
                             return AppError::Auth(report_str);

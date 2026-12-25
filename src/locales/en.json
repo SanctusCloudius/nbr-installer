@@ -324,7 +324,12 @@
     "anisette_auto": "If this server does not work, the app tries the others by itself. A custom server is never replaced.",
     "anisette_changed": "The chosen Anisette server did not work. The app now uses {{server}}.",
     "discord": "NBRevival Discord",
-    "open_discord_failed": "Unable to open Discord"
+    "open_discord_failed": "Unable to open Discord",
+    "environment_mismatch": [
+      "This is not your password: Apple refused the computer simulated by the Anisette server.",
+      "The app already tried several times, with a new identity each time. Wait a few minutes, then sign in again.",
+      "If the error comes back, choose another Anisette server in Settings."
+    ]
   },
   "update": {
     "new_version_available": "A new version is available: {{version}}. Do you want to update?",
