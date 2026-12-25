@@ -27,13 +27,12 @@ En local, il faut Rust, Bun et, sous Windows, les Build Tools Visual Studio, Per
     bun install
     bun run tauri build
 
-## Activer les mises à jour automatiques
+## Publier une nouvelle version de l'installeur
 
-Elles sont désactivées tant qu'aucun dépôt ni aucune clé n'est configuré.
+1. Changer le numéro de version dans `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` et `src-tauri/Cargo.lock`.
+2. Publier une release GitHub avec le tag `v<version>`. GitHub Actions y ajoute l'EXE, le DMG et `latest.json`.
 
-1. Créer une clé : `bun run tauri signer generate -w <fichier>`. La sauvegarder hors du dépôt : sans elle, plus aucune mise à jour n'est possible.
-2. Ajouter les secrets GitHub `TAURI_SIGNING_PRIVATE_KEY` et `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-3. Dans `src-tauri/tauri.conf.json`, mettre la clé publique dans `plugins.updater.pubkey`, l'adresse
-   `https://github.com/<compte>/<dépôt>/releases/latest/download/latest.json` dans `endpoints`,
-   et `createUpdaterArtifacts` à `true`.
-4. Publier une release GitHub.
+Les apps installées depuis une release proposent alors la mise à jour. Les versions compilées à chaque push ne la cherchent pas.
+
+Chaque mise à jour est signée avec la clé du secret GitHub `TAURI_SIGNING_PRIVATE_KEY`. La garder aussi hors du dépôt :
+sans elle, les apps déjà installées ne peuvent plus se mettre à jour.

@@ -30,8 +30,10 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
-      "endpoints": []
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDFCMzBBNzgzNEQxMDRDOEEKUldTS1RCQk5nNmN3R3dNb0lKY3lJZWRsTENTYS9lcjdhMzNKazBRMlhGRjBhT2h0QUh4UzFKT2cK",
+      "endpoints": [
+        "https://github.com/SanctusCloudius/nbr-installer/releases/latest/download/latest.json"
+      ]
     }
   },
   "bundle": {
@@ -41,7 +43,7 @@
       "app",
       "dmg"
     ],
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "category": "Utility",
     "icon": [
       "icons/32x32.png",
